@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PerfBoard</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">PerfBoard</div>
+        <button class="nav active" data-view="import">Import Run</button>
+        <button class="nav" data-view="overview">Overview</button>
+        <button class="nav" data-view="detail">Detail</button>
+        <button class="nav" data-view="compare">Compare</button>
+      </aside>
+      <main class="workspace">
+        <section id="import-view" class="view active">
+          <div class="panel import-panel">
+            <div class="panel-head"><h2>Import Run</h2></div>
+            <form id="import-form" class="import-form">
+              <input name="name" placeholder="Run name" required>
+              <input name="version_tag" placeholder="Version tag" required>
+              <select name="run_type" required aria-label="Run type">
+                <option value="" selected disabled>Select run type</option>
+                <option value="shadow">Shadow Mode</option>
+                <option value="closed_loop">Closed-loop</option>
+                <option value="data_collection">Data Collection</option>
+              </select>
+              <input id="data-path-input" name="data_path" placeholder="Local record directory path" required>
+              <button id="browse-data-path" class="secondary-button" type="button">Browse</button>
+              <button type="submit">Import Run</button>
+            </form>
+            <div id="status" class="status"></div>
+          </div>
+          <div id="directory-modal" class="modal" hidden>
+            <div class="modal-card">
+              <div class="modal-head">
+                <h2>Select Directory</h2>
+                <button id="directory-close" class="secondary-button" type="button">Close</button>
+              </div>
+              <div class="directory-toolbar">
+                <button id="directory-up" class="secondary-button" type="button">Up</button>
+                <button id="directory-home" class="secondary-button" type="button">Home</button>
+                <input id="directory-path-input" placeholder="Directory path">
+                <button id="directory-go" class="secondary-button" type="button">Go</button>
+              </div>
+              <div id="directory-shortcuts" class="directory-shortcuts"></div>
+              <div id="directory-list" class="directory-list"></div>
+              <div class="modal-actions">
+                <button id="directory-cancel" class="secondary-button" type="button">Cancel</button>
+                <button id="directory-select" type="button">Select Current</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="overview-view" class="view">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Overview</h2>
+              <div id="overview-status" class="status inline-status"></div>
+            </div>
+            <table id="overview-table"></table>
+          </div>
+        </section>
+
+        <section id="detail-view" class="view">
+          <div class="panel detail-runs-strip">
+            <div class="panel-head">
+              <h2>Runs</h2>
+              <select id="run-select"></select>
+            </div>
+            <div id="run-summary" class="summary-grid"></div>
+          </div>
+
+          <div class="detail-layout">
+            <div class="detail-trajectory-column">
+              <div class="panel trajectory-panel">
+                <div class="panel-head">
+                  <h2>Trajectory</h2>
+                  <select id="trajectory-color-select"></select>
+                </div>
+                <svg id="trajectory-chart" class="chart map-chart"></svg>
+              </div>
+            </div>
+
+            <div class="detail-metrics-column">
+              <div id="metric-chart-container" class="metric-chart-container"></div>
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>Histogram</h2>
+                  <div class="chart-controls">
+                    <input
+                      id="histogram-xmax-input"
+                      class="chart-range-input"
+                      type="number"
+                      min="0.000001"
+                      step="0.01"
+                      placeholder="X max"
+                      aria-label="Histogram x axis maximum"
+                      title="X max"
+                    >
+                    <select id="histogram-metric-select"></select>
+                  </div>
+                </div>
+                <svg id="histogram-chart" class="chart histogram-chart"></svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="compare-view" class="view">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Compare Runs</h2>
+              <div id="compare-mode-control" class="segmented-control" role="group" aria-label="Compare mode">
+                <button type="button" class="active" data-compare-mode="shadow">Shadow</button>
+                <button type="button" data-compare-mode="closed_loop">Closed-loop</button>
+              </div>
+            </div>
+            <div id="compare-picker" class="compare-picker"></div>
+          </div>
+          <div id="compare-shadow-panels" class="grid-two">
+            <div class="panel">
+              <div class="panel-head"><h2>RMSE Overlay</h2></div>
+              <svg id="compare-rmse-chart" class="chart"></svg>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>MAE Overlay</h2></div>
+              <svg id="compare-mae-chart" class="chart"></svg>
+            </div>
+          </div>
+          <div id="compare-shadow-histogram-panel" class="panel compare-histogram-panel">
+            <div class="panel-head">
+              <h2 id="compare-histogram-title">Histogram</h2>
+              <div class="chart-controls">
+                <input
+                  id="compare-histogram-xmax-input"
+                  class="chart-range-input"
+                  type="number"
+                  min="0.000001"
+                  step="0.01"
+                  placeholder="X max"
+                  aria-label="Compare histogram x axis maximum"
+                  title="X max"
+                >
+                <select id="compare-histogram-metric-select"></select>
+              </div>
+            </div>
+            <svg id="compare-histogram-chart" class="chart compare-histogram-chart"></svg>
+          </div>
+          <div id="compare-closed-histograms" class="grid-two compare-closed-histograms" hidden>
+            <div class="panel compare-histogram-panel">
+              <div class="panel-head">
+                <h2>Lateral Error Histogram</h2>
+                <input id="compare-closed-lateral-error-xmax-input" class="chart-range-input" type="number" min="0.000001" step="0.01" placeholder="X max" aria-label="Lateral error histogram x axis maximum" title="X max">
+              </div>
+              <svg id="compare-closed-lateral-error-histogram-chart" class="chart compare-histogram-chart"></svg>
+            </div>
+            <div class="panel compare-histogram-panel">
+              <div class="panel-head">
+                <h2>Speed Tracking Error Histogram</h2>
+                <input id="compare-closed-speed-error-xmax-input" class="chart-range-input" type="number" min="0.000001" step="0.01" placeholder="X max" aria-label="Speed tracking error histogram x axis maximum" title="X max">
+              </div>
+              <svg id="compare-closed-speed-error-histogram-chart" class="chart compare-histogram-chart"></svg>
+            </div>
+            <div class="panel compare-histogram-panel">
+              <div class="panel-head">
+                <h2>Station Tracking Error Histogram</h2>
+                <input id="compare-closed-station-error-xmax-input" class="chart-range-input" type="number" min="0.000001" step="0.01" placeholder="X max" aria-label="Station tracking error histogram x axis maximum" title="X max">
+              </div>
+              <svg id="compare-closed-station-error-histogram-chart" class="chart compare-histogram-chart"></svg>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>
